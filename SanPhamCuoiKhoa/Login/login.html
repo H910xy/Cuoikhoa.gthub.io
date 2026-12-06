@@ -1,56 +1,76 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Đăng nhập & Đăng ký - DocShare Local</title>
     <link rel="stylesheet" href="login_style.css">
-
-    
 </head>
 <body>
-    <div class="container" id="container">
+    <div class="auth-shell">
+        <div class="container" id="container">
 
-        <!-- Log In -->
-        <div class="container_form container-login">
-            <form action="#" class="form" id="form2">
-                <h2 class="form_title">Log In</h2>
-                <input type="email" placeholder="Email" class="input" id="emailLogin" />
-                <input type="password" placeholder="Password" class="input" id="passwordLogin" />
-                <a href="#" class="link">Forgot your password?</a>
-                <button type="button" onclick="handleLogin()" class="btn">Log In</button>
-            </form>
-        </div>
+            <!-- Log In -->
+            <div class="container_form container-login">
+                <form action="#" class="form" id="form2" onsubmit="handleLogin(event)">
+                    <h2 class="form_title">Log In</h2>
+                    <input type="text" placeholder="Email hoặc admin" class="input" id="emailLogin" autocomplete="username" />
+                    <input type="password" placeholder="Mật khẩu" class="input" id="passwordLogin" autocomplete="current-password" />
+                    <a href="#" class="link" id="forgot-link" onclick="openResetModal(event)">Quên mật khẩu?</a>
+                    <button type="submit" class="btn">Log In</button>
+                    <p class="auth-hint">Admin: <strong>admin</strong> / <strong>admin</strong> · Mẫu: <strong>minh@docshare.local</strong> / <strong>123456</strong></p>
+                </form>
+            </div>
 
+            <!-- Sign Up -->
+            <div class="container_form container-signup">
+                <form action="#" class="form" id="form1" onsubmit="handleSignUp(event)">
+                    <h2 class="form_title">Sign Up</h2>
+                    <input type="text" placeholder="Tên hiển thị" id="name" class="input" autocomplete="name" />
+                    <input type="email" placeholder="Email" id="email" class="input" autocomplete="email" />
+                    <input type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)" id="password" class="input" autocomplete="new-password" />
+                    <button type="submit" class="btn">Sign Up</button>
+                </form>
+            </div>
 
-        <!-- Sign Up -->
-        <div class="container_form container-signup">
-            <form action="#" class="form" id="form1">
-                <h2 class="form_title">Sign Up</h2>
-                <input type="text" placeholder="User" id="name" class="input" />
-                <input type="email" placeholder="Email" id="email" class='input'/>
-                <input type="password" placeholder="Password" id="password" class="input" />
-                <button type="button" onclick='handleSignUp()'class="btn">Sign Up</button>
-            </form>
-        </div>
-    
-    
-        <!-- Overlay -->
-        <div class="container_overlay">
-            <div class="overlay">
-                <div class="overlay-panel overlay-left">
-                    <button class="btn" id="logIn" onclick="logInOverlay()">Log In</button>
-                </div>
-                <div class="overlay-panel overlay-right">
-                    <button class="btn" id="signUp" onclick="signUpOverlay()">Sign Up</button>
+            <!-- Overlay -->
+            <div class="container_overlay">
+                <div class="overlay">
+                    <div class="overlay-panel overlay-left">
+                        <p class="overlay-copy">Đã có tài khoản thành viên?</p>
+                        <button type="button" class="btn" id="logIn" onclick="logInOverlay()">Log In</button>
+                    </div>
+                    <div class="overlay-panel overlay-right">
+                        <p class="overlay-copy">Chưa có tài khoản? Đăng ký nhanh trên trình duyệt!</p>
+                        <button type="button" class="btn" id="signUp" onclick="signUpOverlay()">Sign Up</button>
+                    </div>
                 </div>
             </div>
         </div>
+
+        <div class="auth-footer-actions">
+            <button type="button" class="btn btn-back" onclick="window.location.href='./../Main/main_public/main_public.html'">
+                ← Quay lại trang Public
+            </button>
+        </div>
     </div>
-    <button class="btn"  onclick="window.location.href='./../Main/main_public/main_public.html'">
-        Back
-    </button>
+
+    <!-- Modal đặt lại mật khẩu local -->
+    <div class="reset-modal" id="reset-modal" aria-hidden="true">
+        <div class="reset-modal__card" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+            <h3 id="reset-title">Đặt lại mật khẩu (Local)</h3>
+            <p class="reset-modal__desc">Nhập email đã đăng ký trên trình duyệt này để đặt lại mật khẩu mới.</p>
+            <input type="email" id="reset-email" class="input" placeholder="Email tài khoản" />
+            <input type="password" id="reset-password" class="input" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" />
+            <div class="reset-modal__actions">
+                <button type="button" class="btn-secondary" onclick="closeResetModal()">Hủy</button>
+                <button type="button" class="btn btn-sm" onclick="handleResetPassword()">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="./../Main/shared/storage.js"></script>
     <script src="login.js"></script>
 </body>
 </html>

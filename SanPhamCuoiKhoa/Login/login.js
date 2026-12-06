@@ -1,72 +1,43 @@
 // Hàm tạo thông báo tự động biến mất và chuyển trang (không chặn luồng)
-const ThongBao = (message, redirectUrl = null, duration = 1200) => {
-    // thông báo pass 
-    const passDiv = document.createElement("div");
-    passDiv.innerText = message;
-    passDiv.style.cssText = `
+const showToast = (message, isError = false, redirectUrl = null, duration = 1200) => {
+    const toastDiv = document.createElement("div");
+    toastDiv.innerText = message;
+    toastDiv.style.cssText = `
         position: fixed;
         top: 20px;
         right: 20px;
-        background-color: #28a745;
+        background-color: ${isError ? "#c41212" : "#28a745"};
         color: white;
-        padding: 20px 20px;
-        border-radius: 8px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        padding: 14px 18px;
+        border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.18);
         z-index: 9999;
         font-size: 14px;
         font-weight: 600;
-        font-family: sans-serif;
-        animation: fadeIn 0.3s ease;
+        font-family: inherit;
+        transition: opacity 0.3s ease;
     `;
 
-    document.body.appendChild(passDiv);
+    document.body.appendChild(toastDiv);
 
-    // Tự động ẩn thông báo và chuyển trang sau khoảng thời gian chỉ định
     setTimeout(() => {
-        passDiv.style.opacity = "0";
-        passDiv.style.transition = "opacity 0.3s ease";
-        
+        toastDiv.style.opacity = "0";
         setTimeout(() => {
-        passDiv.remove();
-        if (redirectUrl) {
-            window.location.href = redirectUrl;
-        }
+            toastDiv.remove();
+            if (redirectUrl) {
+                window.location.href = redirectUrl;
+            }
         }, 300);
     }, duration);
 };
 
+const ThongBao = (message, redirectUrl = null, duration = 1200) => {
+    showToast(message, false, redirectUrl, duration);
+};
+
 const ThongBaoLoi = (message, redirectUrl = null, duration = 1500) => {
-  // thông báo error
-    const errorDiv = document.createElement("div");
-    errorDiv.innerText = message;
-    errorDiv.style.cssText = `
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    background-color: #c41212;
-    color: white;
-    padding: 20px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    z-index: 9999;
-    font-size: 14px;
-    font-weight: 600;
-    font-family: sans-serif;
-
-  `;
-
-    document.body.appendChild(errorDiv);
-    setTimeout(() => {
-        errorDiv.style.opacity = "0";
-        setTimeout(() => {
-        errorDiv.remove();
-        if (redirectUrl) {
-            window.location.href = redirectUrl;
-        }
-        }, 500); // Mờ dần trong 0.15s rồi xóa
-    }, duration);
-}
-
+    showToast(message, true, redirectUrl, duration);
+};
 
 // DOM Elements
 const container = document.querySelector(".container");
@@ -80,6 +51,14 @@ const passwordSignUpInput = document.querySelector("#password");
 const emailLoginInput = document.querySelector("#emailLogin");
 const passwordLoginInput = document.querySelector("#passwordLogin");
 
+const resetModal = document.querySelector("#reset-modal");
+const resetEmailInput = document.querySelector("#reset-email");
+const resetPasswordInput = document.querySelector("#reset-password");
+
+if (window.DocShareStorage && typeof window.DocShareStorage.seedIfNeeded === "function") {
+    window.DocShareStorage.seedIfNeeded().catch(() => {});
+}
+
 // Xử lý Đăng ký
 const handleSignUp = (event) => {
     if (event) event.preventDefault();
@@ -88,38 +67,49 @@ const handleSignUp = (event) => {
     const emailVal = emailSignUpInput.value.trim();
     const passwordVal = passwordSignUpInput.value.trim();
 
+    if (window.DocShareStorage) {
+        const result = window.DocShareStorage.registerUser(nameVal, emailVal, passwordVal);
+        if (!result.ok) {
+            ThongBaoLoi(result.error);
+            return;
+        }
+        ThongBao("Đăng ký thành công! Đang chuyển sang đăng nhập...", null, 1100);
+        setTimeout(() => {
+            emailLoginInput.value = result.user.email;
+            passwordLoginInput.value = "";
+            nameInput.value = "";
+            emailSignUpInput.value = "";
+            passwordSignUpInput.value = "";
+            logInOverlay();
+        }, 1100);
+        return;
+    }
+
     if (!nameVal || !emailVal || !passwordVal) {
         ThongBaoLoi("Vui lòng điền đầy đủ thông tin!");
         return;
     }
-
     if (!emailVal.includes("@")) {
         ThongBaoLoi("Email không hợp lệ!");
         return;
     }
-
     if (passwordVal.length < 6) {
         ThongBaoLoi("Mật khẩu phải từ 6 ký tự trở lên!");
         return;
     }
 
-    const userInfo = {
+    localStorage.setItem("userInfo", JSON.stringify({
         name: nameVal,
         email: emailVal,
-        password: passwordVal,
-    };
-
-    localStorage.setItem("userInfo", JSON.stringify(userInfo));
-
-    // Thông báo rồi tự chuyển sang form đăng nhập sau 1.2 giây
-    ThongBao("Đăng ký thành công! Đang chuyển sang đăng nhập...", null, 1200);
-    
+        password: passwordVal
+    }));
+    ThongBao("Đăng ký thành công! Đang chuyển sang đăng nhập...", null, 1100);
     setTimeout(() => {
         nameInput.value = "";
         emailSignUpInput.value = "";
         passwordSignUpInput.value = "";
         logInOverlay();
-    }, 1200);
+    }, 1100);
 };
 
 // Xử lý Đăng nhập
@@ -128,30 +118,72 @@ const handleLogin = (event) => {
     const emailVal = emailLoginInput.value.trim();
     const passwordVal = passwordLoginInput.value.trim();
 
-    // 1. Kiểm tra đầu vào rỗng
+    if (window.DocShareStorage) {
+        const result = window.DocShareStorage.authenticateUser(emailVal, passwordVal);
+        if (!result.ok) {
+            ThongBaoLoi(result.error);
+            return;
+        }
+        const msg = result.user.role === "admin"
+            ? "Đăng nhập Admin thành công!"
+            : `Chào mừng ${result.user.name}! Đang vào trang chủ...`;
+        ThongBao(msg, result.redirect, 800);
+        return;
+    }
+
     if (!emailVal || !passwordVal) {
         ThongBaoLoi("Vui lòng nhập đầy đủ thông tin!");
         return;
     }
-    // 2. Kiểm tra admin
     if (emailVal === "admin" && passwordVal === "admin") {
-        ThongBao("Đăng nhập Admin thành công!", "./../Main/main.html", 1000);
+        ThongBao("Đăng nhập Admin thành công!", "./../Main/main_admin/home_admin.html", 800);
         return;
     }
-
-    // 3. Đọc dữ liệu từ LocalStorage để kiểm tra tài khoản thường
     const storedUser = JSON.parse(localStorage.getItem("userInfo"));
-
     if (!storedUser) {
         ThongBaoLoi("Tài khoản không tồn tại. Vui lòng đăng ký!");
         return;
     }
-
-    // 4. Đăng nhập tài khoản thường
     if (emailVal === storedUser.email && passwordVal === storedUser.password) {
-        ThongBao("Đăng nhập thành công! Đang vào trang chủ...", "./..//Main/main_home/home.html", 1000);
+        ThongBao("Đăng nhập thành công! Đang vào trang chủ...", "./../Main/main_home/home.html", 900);
     } else {
         ThongBaoLoi("Tài khoản hoặc mật khẩu không chính xác!");
     }
-
 };
+
+const openResetModal = (event) => {
+    if (event) event.preventDefault();
+    if (!resetModal) return;
+    resetEmailInput.value = emailLoginInput.value.trim();
+    resetPasswordInput.value = "";
+    resetModal.classList.add("is-open");
+    resetModal.setAttribute("aria-hidden", "false");
+};
+
+const closeResetModal = () => {
+    if (!resetModal) return;
+    resetModal.classList.remove("is-open");
+    resetModal.setAttribute("aria-hidden", "true");
+};
+
+const handleResetPassword = () => {
+    if (!window.DocShareStorage) return;
+    const result = window.DocShareStorage.resetLocalPassword(
+        resetEmailInput.value,
+        resetPasswordInput.value
+    );
+    if (!result.ok) {
+        ThongBaoLoi(result.error);
+        return;
+    }
+    closeResetModal();
+    ThongBao("Đã cập nhật mật khẩu mới thành công!");
+};
+
+if (resetModal) {
+    resetModal.addEventListener("click", (event) => {
+        if (event.target === resetModal) {
+            closeResetModal();
+        }
+    });
+}
